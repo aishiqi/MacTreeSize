@@ -31,90 +31,67 @@ nav a{text-decoration:none;padding:10px 0}nav a:hover{text-decoration:underline}
 .go a{padding:12px 22px;border-radius:10px;font-weight:600;text-decoration:none;background:var(--btn);color:var(--btnink)}
 .go a+a{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px currentColor}
 .go small{flex-basis:100%;font-size:15px}
-.shot{margin:0 auto;max-width:min(100%,1180px)}
-.shot,.files img{border-radius:2.4%/3.4%;box-shadow:0 18px 50px #0b2a1840,0 0 0 1px #0000001f}
+.shots{max-width:1180px;margin:auto;text-align:center}
+.shots>div{display:grid;margin-top:18px}.shots img{grid-area:1/1;width:100%;border-radius:2.4%/3.4%;box-shadow:0 18px 50px #0b2a1840,0 0 0 1px #0000001f}
+.shots input{position:absolute;opacity:0}
+.shots label{display:inline-block;padding:10px 20px;border-radius:10px;font-weight:600;cursor:pointer}
+.shots input:checked+label{background:var(--bg);box-shadow:0 1px 3px #0003}
+.shots input:focus-visible+label{outline:3px solid #2fa55c;outline-offset:2px}
+#s1:checked~div img:last-child,#s2:checked~div img:first-child{visibility:hidden}
+.gh{display:inline-flex;align-items:center;gap:8px}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 40px;margin-top:36px}
 .grid h3{margin-bottom:6px}
-.files{background:light-dark(#eef7f0,#13231a)}.files img{margin-top:32px}.files p{max-width:640px;margin-top:14px}
-.safe{background:var(--deep);color:#fff}.safe p{color:#cfe8d7}
-.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px 72px}
-.two ul{margin:0;padding:0;list-style:none}.two li{padding:14px 0;border-top:1px solid #ffffff33}.two li:first-child{border:0;padding-top:0}
-#install .two{grid-template-columns:minmax(0,6fr) minmax(0,5fr)}
-.two h2+p{margin-top:14px}
-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 24px;align-items:baseline}
+.keys{background:light-dark(#eef7f0,#13231a)}
+dl{display:grid;grid-template-columns:repeat(2,auto minmax(0,1fr));gap:14px 24px;align-items:baseline;margin-top:28px}
 dt{white-space:nowrap;font-weight:600}
-pre{overflow-x:auto;margin:20px 0;padding:18px 20px;border-radius:10px;background:#10261a;color:#e7f3ea;font:15px/1.7 ui-monospace,Menlo,monospace}
-#install h3{margin-top:32px}
 footer{border-top:1px solid var(--line);padding:24px max(5vw,16px);font-size:15px;color:var(--soft)}
 footer div{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
-@media(max-width:860px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two,#install .two{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr);gap:26px}nav a:not(:last-child){display:none}}
+@media(max-width:860px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr);gap:26px}nav{gap:18px}nav a:first-of-type{display:none}dl{grid-template-columns:auto minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <header>
   <nav class="in"><b><img src="images/icon.png" width="36" height="36" alt="">MacTreeSize</b>
-    <a href="#features">Features</a><a href="#install">Install</a><a href="https://github.com/aishiqi/MacTreeSize">GitHub</a></nav>
+    <a href="#features">Features</a><a href="https://github.com/aishiqi/MacTreeSize/releases/latest/download/MacTreeSize.zip">Download</a><a class="gh" href="https://github.com/aishiqi/MacTreeSize"><svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg> GitHub</a></nav>
   <div class="lead">
     <h1>See what takes up space on your Mac</h1>
     <p>MacTreeSize scans a folder or a whole drive, sorts everything by size, and helps you clean it up safely.</p>
-    <div class="go"><a href="https://github.com/aishiqi/MacTreeSize/releases/latest/download/MacTreeSize.zip">Download for Mac</a><a href="https://github.com/aishiqi/MacTreeSize">View on GitHub</a>
+    <div class="go"><a href="https://github.com/aishiqi/MacTreeSize/releases/latest/download/MacTreeSize.zip">Download for Mac</a><a class="gh" href="https://github.com/aishiqi/MacTreeSize"><svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg> View on GitHub</a>
       <small>Free. For Apple silicon and Intel Macs with macOS 13 or later.</small></div>
   </div>
-  <img class="shot" src="images/tree.webp" width="1800" height="1261" alt="The MacTreeSize window: a folder tree sorted by size, a map of folder sizes below it, file types on the right, and an open context menu.">
+  <div class="shots">
+    <input type="radio" name="shot" id="s1" checked><label for="s1">Tree</label>
+    <input type="radio" name="shot" id="s2"><label for="s2">Largest files</label>
+    <div><img src="images/tree.webp" width="1800" height="1261" alt="The MacTreeSize window: a folder tree sorted by size, a map of folder sizes below it, file types on the right, and an open context menu.">
+    <img src="images/largest-files.webp" width="1800" height="1259" alt="The Largest Files list with name, size, type, date and location of each file, above the map of folder sizes."></div>
+  </div>
 </header>
 <main>
 <section class="band first" id="features"><div class="in">
   <h2>From a full drive to the folder to blame</h2>
   <div class="grid">
-    <div><h3>Tree, largest first</h3><p>Every folder shows its total size, its share of the folder above, and how many files it holds.</p></div>
+    <div><h3>Tree, largest first</h3><p>Every folder shows its size, its share of the folder above, and how many files it holds. Switch between space on disk and file size.</p></div>
     <div><h3>Map of sizes</h3><p>Files are drawn as blocks, as large as the space they take and colored by type. Click one to find it in the tree.</p></div>
+    <div><h3>Largest files</h3><p>Skip the folders and see the biggest files in one list, wherever they are.</p></div>
+    <div><h3>Filter and export</h3><p>Narrow things down by name, type, size or age. Export a folder as CSV or JSON.</p></div>
     <div><h3>Live results</h3><p>Sizes grow while a scan runs, so you can start looking around right away.</p></div>
-    <div><h3>Reads only what changed</h3><p>Finished scans are saved. Open a folder again and it appears at once, then catches up with the changes since.</p></div>
-    <div><h3>Rescan one folder</h3><p>Scan a single folder again and leave the rest alone, or turn on automatic updates.</p></div>
-    <div><h3>Space on disk or file size</h3><p>Switch between the two. Files with several hard links are counted once.</p></div>
+    <div><h3>Reads only what changed</h3><p>Finished scans are saved. Open a folder again and it appears at once, then catches up with the changes. You can also rescan a single folder.</p></div>
   </div>
 </div></section>
-<section class="band files"><div class="in">
-  <h2>The largest files, in one list</h2>
-  <p>Skip the folders and see the biggest files wherever they are. Filter by name, type, size or age, then export the folder as CSV or JSON if you need to.</p>
-  <img src="images/largest-files.webp" width="1800" height="1259" loading="lazy" alt="The Largest Files list with name, size, type, date and location of each file, above the map of folder sizes.">
-</div></section>
-<section class="band safe"><div class="in two">
-  <div><h2>Careful with your files</h2><p>Finding big files is easy. Deleting the wrong one should not be.</p></div>
-  <ul>
-    <li><h3>The Trash comes first</h3><p>Files go to the Trash, and you can undo it. Hold Option to delete immediately, after a confirmation.</p></li>
-    <li><h3>Warnings where they matter</h3><p>You are told when a folder belongs to macOS, holds an app’s data, is synced to other devices, or is a Git repository with uncommitted or unpushed work.</p></li>
-    <li><h3>No mix-ups</h3><p>If a file was replaced since the scan, it is left alone.</p></li>
-    <li><h3>Private</h3><p>The app has no networking code. Saved scans hold file names and sizes, stay on your Mac, and can be deleted in Settings.</p></li>
-  </ul>
-</div></section>
-<section class="band" id="install"><div class="in two">
-  <div>
-    <h2>Install</h2>
-    <p><a href="https://github.com/aishiqi/MacTreeSize/releases/latest/download/MacTreeSize.zip">Download MacTreeSize</a>, unzip it, and move it to your Applications folder. It is signed, and notarized by Apple.</p>
-    <p style="margin-top:12px">To scan protected folders, allow MacTreeSize under Full Disk Access in System Settings. The app is in English and Simplified Chinese.</p>
-    <h3>Or build it yourself</h3>
-    <p>You need a Mac with Xcode installed.</p>
-<pre tabindex="0">git clone https://github.com/aishiqi/MacTreeSize.git
-cd MacTreeSize
-scripts/build-app.sh
-open build/MacTreeSize.app</pre>
-  </div>
-  <div>
-    <h2>Handy keys</h2>
-    <dl style="margin-top:24px">
-      <dt>⌘O</dt><dd>Open a folder</dd>
-      <dt>⌘F</dt><dd>Filter by name</dd>
-      <dt>Space</dt><dd>Quick Look</dd>
-      <dt>→</dt><dd>Open a folder, then step into it</dd>
-      <dt>⌘R</dt><dd>Refresh what changed</dd>
-      <dt>⌃⌘R</dt><dd>Rescan the selected folder</dd>
-      <dt>⌘⌫</dt><dd>Move to Trash</dd>
-      <dt>⌥⌘⌫</dt><dd>Delete immediately</dd>
-    </dl>
-  </div>
+<section class="band keys"><div class="in">
+  <h2>Handy keys</h2>
+<dl>
+  <dt>⌘O</dt><dd>Open a folder</dd>
+  <dt>⌘F</dt><dd>Filter by name</dd>
+  <dt>Space</dt><dd>Quick Look</dd>
+  <dt>→</dt><dd>Open a folder, then step into it</dd>
+  <dt>⌘R</dt><dd>Refresh what changed</dd>
+  <dt>⌃⌘R</dt><dd>Rescan the selected folder</dd>
+  <dt>⌘⌫</dt><dd>Move to Trash</dd>
+  <dt>⌥⌘⌫</dt><dd>Delete immediately</dd>
+</dl>
 </div></section>
 </main>
 <footer><div class="in"><span>MacTreeSize is written in Swift with AppKit.</span><a href="https://github.com/aishiqi/MacTreeSize/issues">Report a problem</a></div></footer>

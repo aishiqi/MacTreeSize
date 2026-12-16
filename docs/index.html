@@ -39,15 +39,15 @@ nav a{text-decoration:none;padding:10px 0}nav a:hover{text-decoration:underline}
 .safe{background:var(--deep);color:#fff}.safe p{color:#cfe8d7}
 .two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px 72px}
 .two ul{margin:0;padding:0;list-style:none}.two li{padding:14px 0;border-top:1px solid #ffffff33}.two li:first-child{border:0;padding-top:0}
-#build .two{grid-template-columns:minmax(0,6fr) minmax(0,5fr)}
+#install .two{grid-template-columns:minmax(0,6fr) minmax(0,5fr)}
 .two h2+p{margin-top:14px}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 24px;align-items:baseline}
 dt{white-space:nowrap;font-weight:600}
 pre{overflow-x:auto;margin:20px 0;padding:18px 20px;border-radius:10px;background:#10261a;color:#e7f3ea;font:15px/1.7 ui-monospace,Menlo,monospace}
-#build p+p{margin-top:12px}
+#install h3{margin-top:32px}
 footer{border-top:1px solid var(--line);padding:24px max(5vw,16px);font-size:15px;color:var(--soft)}
 footer div{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
-@media(max-width:860px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two,#build .two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two,#install .two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr);gap:26px}nav a:not(:last-child){display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
@@ -55,12 +55,12 @@ footer div{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betwee
 <body>
 <header>
   <nav class="in"><b><img src="images/icon.png" width="36" height="36" alt="">MacTreeSize</b>
-    <a href="#features">Features</a><a href="#build">Build</a><a href="https://github.com/aishiqi/MacTreeSize">GitHub</a></nav>
+    <a href="#features">Features</a><a href="#install">Install</a><a href="https://github.com/aishiqi/MacTreeSize">GitHub</a></nav>
   <div class="lead">
     <h1>See what takes up space on your Mac</h1>
     <p>MacTreeSize scans a folder or a whole drive, sorts everything by size, and helps you clean it up safely.</p>
-    <div class="go"><a href="https://github.com/aishiqi/MacTreeSize">View on GitHub</a><a href="#build">Build the app</a>
-      <small>macOS 13 or later. In English and Simplified Chinese.</small></div>
+    <div class="go"><a href="https://github.com/aishiqi/MacTreeSize/releases/latest/download/MacTreeSize.zip">Download for Mac</a><a href="https://github.com/aishiqi/MacTreeSize">View on GitHub</a>
+      <small>Free. For Apple silicon and Intel Macs with macOS 13 or later.</small></div>
   </div>
   <img class="shot" src="images/tree.webp" width="1800" height="1261" alt="The MacTreeSize window: a folder tree sorted by size, a map of folder sizes below it, file types on the right, and an open context menu.">
 </header>
@@ -90,15 +90,17 @@ footer div{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betwee
     <li><h3>Private</h3><p>The app has no networking code. Saved scans hold file names and sizes, stay on your Mac, and can be deleted in Settings.</p></li>
   </ul>
 </div></section>
-<section class="band" id="build"><div class="in two">
+<section class="band" id="install"><div class="in two">
   <div>
-    <h2>Build it yourself</h2>
-    <p>There is no download yet. You need a Mac with Xcode installed.</p>
+    <h2>Install</h2>
+    <p><a href="https://github.com/aishiqi/MacTreeSize/releases/latest/download/MacTreeSize.zip">Download MacTreeSize</a>, unzip it, and move it to your Applications folder. It is signed, and notarized by Apple.</p>
+    <p style="margin-top:12px">To scan protected folders, allow MacTreeSize under Full Disk Access in System Settings. The app is in English and Simplified Chinese.</p>
+    <h3>Or build it yourself</h3>
+    <p>You need a Mac with Xcode installed.</p>
 <pre tabindex="0">git clone https://github.com/aishiqi/MacTreeSize.git
 cd MacTreeSize
 scripts/build-app.sh
 open build/MacTreeSize.app</pre>
-    <p>To scan protected folders, allow MacTreeSize under Full Disk Access in System Settings.</p>
   </div>
   <div>
     <h2>Handy keys</h2>

@@ -72,9 +72,18 @@ extension MainWindowController {
         return !session.isBusy && !isChangingFiles && window?.attachedSheet == nil
     }
 
-    /// The scanned folder itself, and folders that were never looked into, are off limits.
+    /// Unlike a rescan, removing items does not have to wait for a scan or an automatic refresh.
+    private var canRemoveItems: Bool { session != nil && window?.attachedSheet == nil }
+
+    /// The scanned folder itself, and folders that were never looked into, are off limits. So are
+    /// folders still being read, because what is precious in them is not known yet.
     private func isRemovable(_ node: FileNode) -> Bool {
-        node !== session?.root && !node.isNotEntered && node.state != .pending
+        guard let session, node !== session.root, !node.isNotEntered, node.state != .pending else { return false }
+        return !session.isBusy || node.totals.pending == 0
+    }
+
+    private func isBeingRemoved(_ node: FileNode) -> Bool {
+        itemsBeingRemoved.contains { $0.contains(node) }
     }
 
     /// Drops items whose parent folder is in the list as well.
@@ -88,41 +97,37 @@ extension MainWindowController {
 
     /// Checks the items for anything precious, asks if needed, then removes them.
     private func remove(_ nodes: [FileNode], permanently: Bool) {
-        guard let session, canChangeFiles else { return NSSound.beep() }
-        let nodes = topmost(nodes.filter { session.root.contains($0) && isRemovable($0) })
-        guard !nodes.isEmpty else { return }
+        guard let session, canRemoveItems else { return NSSound.beep() }
+        let nodes = topmost(nodes.filter { session.root.contains($0) && isRemovable($0) && !isBeingRemoved($0) })
+        guard !nodes.isEmpty else { return NSSound.beep() }
         // Decide on the paths now, so that nothing can shift while the dialog is open.
         let items = nodes.map { (node: $0, identity: ItemIdentity($0)) }
-        isChangingFiles = true
+        // Done here rather than in the background, where a refresh would get in the way.
+        let findings = Protection.inspect(nodes)
+        fileOperations += 1
+        itemsBeingRemoved += nodes
         updateStatus()
-        let started = session.analyze(.removalCheck, { _, flag in
-            Protection.inspect(nodes, flag: flag)
-        }, completion: { [weak self] findings in
-            DispatchQueue.global(qos: .userInitiated).async {
-                let warnings = Protection.warnings(for: findings)
-                DispatchQueue.main.async {
-                    guard let self else { return }
-                    let texts = warnings.map(Self.text)
-                    guard permanently || !texts.isEmpty else { return self.perform(items, permanently: false) }
-                    self.confirm(items.map(\.node), permanently: permanently, warnings: texts) { confirmed in
-                        if confirmed {
-                            self.perform(items, permanently: permanently)
-                        } else {
-                            self.isChangingFiles = false
-                            self.updateStatus()
-                        }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let warnings = Protection.warnings(for: findings)
+            DispatchQueue.main.async {
+                let texts = warnings.map(Self.text)
+                guard permanently || !texts.isEmpty else { return self.perform(items, permanently: false) }
+                self.confirm(nodes, paths: items.map(\.identity.path), permanently: permanently,
+                             warnings: texts) { confirmed in
+                    if confirmed {
+                        self.perform(items, permanently: permanently)
+                    } else {
+                        self.endRemoval(of: nodes)
                     }
                 }
             }
-        }, cancelled: { [weak self] in
-            self?.isChangingFiles = false
-            self?.updateStatus()
-        })
-        if !started {
-            isChangingFiles = false
-            updateStatus()
-            NSSound.beep()
         }
+    }
+
+    private func endRemoval(of nodes: [FileNode]) {
+        fileOperations -= 1
+        itemsBeingRemoved.removeAll { item in nodes.contains { $0 === item } }
+        updateStatus()
     }
 
     private static func text(for warning: Protection.Warning) -> String {
@@ -137,9 +142,9 @@ extension MainWindowController {
         }
     }
 
-    private func confirm(_ nodes: [FileNode], permanently: Bool, warnings: [String],
+    private func confirm(_ nodes: [FileNode], paths: [String], permanently: Bool, warnings: [String],
                          completion: @escaping (Bool) -> Void) {
-        guard let window, window.attachedSheet == nil else { return completion(false) }
+        guard let window, session != nil else { return completion(false) }
         let size = Format.size(nodes.reduce(0) { $0 + $1.size(tree.metric) })
         let alert = NSAlert()
         alert.alertStyle = .critical
@@ -152,7 +157,7 @@ extension MainWindowController {
                 ? L("Move “%@” to the Trash?", nodes[0].name)
                 : L("Move %@ items to the Trash?", nodes.count.formatted())
         }
-        var paragraphs = [nodes.prefix(5).map(\.path).joined(separator: "\n") + (nodes.count > 5 ? "\n…" : "")]
+        var paragraphs = [paths.prefix(5).joined(separator: "\n") + (nodes.count > 5 ? "\n…" : "")]
         if !warnings.isEmpty {
             let shown = warnings.prefix(6).map { "⚠️ " + $0 }.joined(separator: "\n")
             paragraphs.append(shown + (warnings.count > 6 ? "\n" + L("More warnings: %@", (warnings.count - 6).formatted()) : ""))
@@ -165,6 +170,7 @@ extension MainWindowController {
         confirm.hasDestructiveAction = true
         confirm.keyEquivalent = ""  // Return must not delete by accident.
         alert.addButton(withTitle: L("Cancel")).keyEquivalent = "\u{1b}"
+        // Waits its turn if another sheet is open.
         alert.beginSheetModal(for: window) { completion($0 == .alertFirstButtonReturn) }
     }
 
@@ -174,23 +180,24 @@ extension MainWindowController {
     }
 
     private func perform(_ items: [(node: FileNode, identity: ItemIdentity)], permanently: Bool) {
-        guard let session else {
-            isChangingFiles = false
-            return
-        }
+        let nodes = items.map(\.node)
+        guard let session else { return endRemoval(of: nodes) }
         let identities = items.map(\.identity)
+        let trashItem = trashItem
         DispatchQueue.global(qos: .userInitiated).async {
             let results = identities.map { item in
                 Result { () -> Trashed? in
-                    try item.verify()
+                    do {
+                        try item.verify()
+                    } catch let error as POSIXError where error.code == .ENOENT {
+                        return nil  // Gone already, so only the row is left to remove.
+                    }
                     let url = URL(fileURLWithPath: item.path)
                     if permanently {
                         try FileManager.default.removeItem(at: url)
                         return nil
                     }
-                    var inTrash: NSURL?
-                    try FileManager.default.trashItem(at: url, resultingItemURL: &inTrash)
-                    return (inTrash as URL?).map { Trashed(original: url, inTrash: $0) }
+                    return try trashItem(url).map { Trashed(original: url, inTrash: $0) }
                 }
             }
             DispatchQueue.main.async {
@@ -206,10 +213,19 @@ extension MainWindowController {
                             : error.localizedDescription))
                     }
                 }
-                self.isChangingFiles = false
                 self.registerUndo(trashed)
-                session.remove(removed) { self.treeChanged() }
-                self.updateStatus()
+                // A refresh may have put new nodes in the place of these.
+                let replaced = removed.filter { !session.root.contains($0) }
+                session.remove(removed) {
+                    self.endRemoval(of: nodes)
+                    self.tree.reload()  // During a scan, rows are otherwise updated only now and then.
+                    self.treeChanged()
+                }
+                if !replaced.isEmpty {
+                    let gone = Set(replaced.map(ObjectIdentifier.init))
+                    session.refresh(folders: items.filter { gone.contains(ObjectIdentifier($0.node)) }
+                        .map { ($0.identity.path as NSString).deletingLastPathComponent })
+                }
                 if !errors.isEmpty {
                     self.showError(permanently ? L("Some items could not be deleted.")
                                        : L("Some items could not be moved to the Trash."),
@@ -228,7 +244,7 @@ extension MainWindowController {
     }
 
     private func restore(_ trashed: [Trashed]) {
-        isChangingFiles = true
+        fileOperations += 1
         updateStatus()
         DispatchQueue.global(qos: .userInitiated).async {
             var errors: [String] = []
@@ -242,7 +258,7 @@ extension MainWindowController {
             }
             let messages = errors
             DispatchQueue.main.async {
-                self.isChangingFiles = false
+                self.fileOperations -= 1
                 self.updateStatus()
                 self.session?.refresh(folders: trashed.map { $0.original.deletingLastPathComponent().path })
                 if !messages.isEmpty {
@@ -254,11 +270,12 @@ extension MainWindowController {
     }
 
     func showError(_ message: String, _ detail: String) {
-        guard let window, window.attachedSheet == nil else { return NSSound.beep() }
+        guard let window else { return NSSound.beep() }
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = message
         alert.informativeText = detail
+        // Waits its turn if another sheet is open.
         alert.beginSheetModal(for: window)
     }
 
@@ -299,7 +316,7 @@ extension MainWindowController {
                 && nodes[0] !== session?.root
         case #selector(moveToTrash(_:)), #selector(deleteImmediately(_:)):
             let nodes = targets(of: sender)
-            return isReady && !nodes.isEmpty && nodes.allSatisfy(isRemovable)
+            return canRemoveItems && !nodes.isEmpty && nodes.allSatisfy { isRemovable($0) && !isBeingRemoved($0) }
         default:
             return true
         }

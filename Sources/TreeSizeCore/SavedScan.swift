@@ -54,8 +54,9 @@ public struct ScanStore: Sendable {
         folder.appendingPathComponent(Self.key(path) + ".scan")
     }
 
-    func save(_ root: FileNode, header: SavedScan.Header) {
-        write(root, header, to: latestURL(header.path))
+    /// Leaves the previous scan in place if it is cancelled.
+    func save(_ root: FileNode, header: SavedScan.Header, flag: CancelFlag = CancelFlag()) {
+        write(root, header, to: latestURL(header.path), flag: flag)
     }
 
     public func load(_ path: String) -> SavedScan? { read(latestURL(path)) }
@@ -102,10 +103,10 @@ public struct ScanStore: Sendable {
 
     // MARK: - File format: length of header, JSON header, compressed nodes
 
-    private func write(_ root: FileNode, _ header: SavedScan.Header, to url: URL) {
-        var writer = NodeWriter()
+    private func write(_ root: FileNode, _ header: SavedScan.Header, to url: URL, flag: CancelFlag) {
+        var writer = NodeWriter(flag: flag)
         writer.write(root)
-        guard let json = try? JSONEncoder().encode(header),
+        guard !flag.isCancelled, let json = try? JSONEncoder().encode(header),
               let body = try? (Data(writer.bytes) as NSData).compressed(using: .lz4) else { return }
         var file = withUnsafeBytes(of: UInt32(json.count).littleEndian) { Data($0) }
         file.append(json)
@@ -154,6 +155,7 @@ public struct ScanStore: Sendable {
 }
 
 private struct NodeWriter {
+    let flag: CancelFlag
     var bytes: [UInt8] = []
 
     private mutating func append<T>(_ value: T) {
@@ -161,6 +163,8 @@ private struct NodeWriter {
     }
 
     mutating func write(_ node: FileNode) {
+        // Checked per folder only; a cancelled result is incomplete and must not be used.
+        guard !node.isDirectory || !flag.isCancelled else { return }
         bytes.append(node.kind.rawValue | node.state.rawValue << 2 | (node.link == nil ? 0 : 0x80))
         append(node.fileID)
         append(node.modified.timeIntervalSinceReferenceDate)

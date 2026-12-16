@@ -65,6 +65,8 @@ extension MainWindowController {
         overview = Overview()
         appliedCriteria = FilterCriteria()
         contextNodes = []
+        itemsBeingRemoved = []
+        finishesStoppedScan = false
         lastSave = .distantPast
         tree.setFilter(nil, isNewFilter: false)
         tree.show(nil)
@@ -122,9 +124,11 @@ extension MainWindowController {
         foldersToExpand = []
         treeChanged()
         if case .missing(let path) = outcome { showError(L("The folder no longer exists."), path) }
-        if outcome == .finished, Date().timeIntervalSince(lastSave) > 300 {
+        if outcome == .finished, session?.isIncomplete == false, Date().timeIntervalSince(lastSave) > 300 {
             lastSave = Date()
-            session?.save(to: .standard)
+            session?.save(to: .standard, cancelled: { [weak self] in
+                self?.lastSave = .distantPast  // Try again after the next refresh.
+            })
         }
     }
 
@@ -235,6 +239,7 @@ extension MainWindowController {
     @objc func refreshChanges(_ sender: Any?) { session?.refreshChanges() }
 
     @objc func stopScan(_ sender: Any?) {
+        finishesStoppedScan = false
         session?.stop()
         updateStatus()
     }
@@ -254,26 +259,40 @@ extension MainWindowController {
 
     @objc func liveUpdatesChanged() {
         showLiveUpdatesState()
-        guard Settings.liveUpdates, let session, session.changedFolderCount > 0 else { return }
+        finishesStoppedScan = Settings.liveUpdates && session?.isIncomplete ?? false
         // Catch up right away instead of waiting like between later refreshes.
-        if canRefreshLive(session) { session.refreshChanges() } else { scheduleLiveRefresh() }
+        if !refreshLive() { scheduleLiveRefresh() }
     }
 
     private func canRefreshLive(_ session: ScanSession) -> Bool {
-        !session.isBusy && !session.isAnalyzing && !session.isCheckingHistory && !session.isIncomplete
+        !session.isBusy && !session.isAnalyzing && !session.isCheckingHistory
             && !isChangingFiles && window?.attachedSheet == nil
     }
 
+    private var needsLiveRefresh: Bool {
+        guard Settings.liveUpdates, let session else { return false }
+        return session.changedFolderCount > 0 || finishesStoppedScan
+    }
+
+    /// Returns false if there is nothing to do, or something else is going on.
+    private func refreshLive() -> Bool {
+        guard needsLiveRefresh, let session, canRefreshLive(session) else { return false }
+        // Unless asked to finish it, a scan that the user stopped stays stopped; what it did read
+        // is kept current.
+        session.refreshChanges(resumingStoppedScan: finishesStoppedScan)
+        finishesStoppedScan = false
+        return true
+    }
+
     private func scheduleLiveRefresh() {
-        guard Settings.liveUpdates, !isLiveRefreshScheduled, let session, session.changedFolderCount > 0 else { return }
+        guard needsLiveRefresh, !isLiveRefreshScheduled else { return }
         isLiveRefreshScheduled = true
         // Busy folders change constantly, so leave some time between refreshes.
         let delay = max(2, 5 - Date().timeIntervalSince(lastFinish))
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self else { return }
             self.isLiveRefreshScheduled = false
-            guard Settings.liveUpdates, let session = self.session else { return }
-            if self.canRefreshLive(session) { session.refreshChanges() } else { self.scheduleLiveRefresh() }
+            if !self.refreshLive() { self.scheduleLiveRefresh() }
         }
     }
 

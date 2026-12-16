@@ -41,11 +41,12 @@ public final class ScanSession {
 
     /// Kinds of background reading. Starting one cancels an earlier one of the same kind.
     public enum Analysis: Hashable, Sendable {
-        case overview, removalCheck
+        case overview
         case save, export
 
-        /// Files being written are worth finishing even when the tree wants to change.
-        var isInterruptible: Bool { self != .save && self != .export }
+        /// An export was asked for, so it is worth finishing even when the tree wants to change.
+        /// Saving can be done again later.
+        var isInterruptible: Bool { self != .export }
     }
 
     public let root: FileNode
@@ -73,6 +74,10 @@ public final class ScanSession {
     private var timer: Timer?
     private var changesInProgress: ChangeWatcher.Changes?
     private var operation = 0
+    /// Folders a stopped scan missed and the current refresh does not read either.
+    private var foldersToLeave: [FileNode] = []
+    /// Names removed from folders whose listing may have been read before that.
+    private var removedWhileListing: [ObjectIdentifier: Set<String>] = [:]
 
     /// The tree reflects every change up to this FSEvents id.
     private var eventID: UInt64
@@ -162,10 +167,12 @@ public final class ScanSession {
         }
     }
 
-    /// Re-reads only the folders that changed, and completes any that a stopped scan missed.
-    public func refreshChanges() {
+    /// Re-reads only the folders that changed, and completes any that a stopped scan missed
+    /// unless told to leave those alone.
+    public func refreshChanges(resumingStoppedScan: Bool = true) {
         change { [self] in
             guard !isBusy else { return }
+            foldersToLeave = resumingStoppedScan ? [] : root.pendingFolders()
             begin(.refreshing)
             startRefresh()
         }
@@ -193,6 +200,7 @@ public final class ScanSession {
             return (node, path)
         }
 
+        removedWhileListing = [:]
         let current = operation
         let exclusions = exclusions
         DispatchQueue.global(qos: .userInitiated).async {
@@ -218,7 +226,8 @@ public final class ScanSession {
             switch listing.result {
             case .success(let children):
                 filesRead += children.lazy.filter { !$0.isDirectory }.count
-                listing.folder.reconcile(with: children)
+                let removed = removedWhileListing[ObjectIdentifier(listing.folder)] ?? []
+                listing.folder.reconcile(with: removed.isEmpty ? children : children.filter { !removed.contains($0.name) })
             case .failure(let error) where error.code == ENOENT || error.code == ENOTDIR:
                 // Its parent changed too, and that listing removes it.
                 if listing.folder === root { return end(.missing(root.name)) }
@@ -228,7 +237,9 @@ public final class ScanSession {
         }
         // From here on, anything left undone is marked `.pending` in the tree itself.
         changesInProgress = nil
-        run(root.pendingFolders().map { ($0, $0.path) })
+        let left = Set(foldersToLeave.map(ObjectIdentifier.init))
+        foldersToLeave = []
+        run(root.pendingFolders().filter { !left.contains(ObjectIdentifier($0)) }.map { ($0, $0.path) })
     }
 
     /// Stops the current operation. What was read so far stays, and `refreshChanges()` reads
@@ -242,11 +253,18 @@ public final class ScanSession {
         end(.stopped)
     }
 
-    /// Drops items that were deleted on disk.
+    /// Drops items that were deleted on disk. Works at any time, also during a scan.
     public func remove(_ nodes: [FileNode], completion: (() -> Void)? = nil) {
         change { [self] in
-            for node in nodes { node.parent?.remove(node) }
-            root.countLinkedFilesOnce()
+            let hadLinks = nodes.contains { $0.totals.linked > 0 }
+            for node in nodes {
+                guard let parent = node.parent else { continue }
+                if case .refreshing = activity {
+                    removedWhileListing[ObjectIdentifier(parent), default: []].insert(node.name)
+                }
+                parent.remove(node)
+            }
+            if hadLinks { root.countLinkedFilesOnce() }
             onUpdate?()
             completion?()
         }
@@ -302,12 +320,14 @@ public final class ScanSession {
     }
 
     /// Saves the tree so that it can be shown at once next time.
-    public func save(to store: ScanStore, completion: @escaping @MainActor () -> Void = {}) {
+    public func save(to store: ScanStore, cancelled: @escaping @MainActor () -> Void = {},
+                     completion: @escaping @MainActor () -> Void = {}) {
         guard !isIncomplete, let date else { return }
         let header = SavedScan.Header(path: root.name, date: date, eventID: eventID,
                                       volumeID: SavedScan.volumeID(for: root.name),
                                       exclusions: exclusions.entries)
-        analyze(.save, { root, _ in store.save(root, header: header) }, completion: completion)
+        analyze(.save, { root, flag in store.save(root, header: header, flag: flag) },
+                completion: completion, cancelled: cancelled)
     }
 
     // MARK: - Internals
@@ -380,7 +400,7 @@ public final class ScanSession {
         root.countLinkedFilesOnce()
         var coversEverything = true
         if case .rescanning(let folder) = activity { coversEverything = folder === root }
-        if outcome == .finished && coversEverything {
+        if outcome == .finished && coversEverything && root.totals.pending == 0 {
             date = Date()
             // Without a new id the old one stays, which only means re-reading a little more.
             if let nextEventID { eventID = nextEventID }

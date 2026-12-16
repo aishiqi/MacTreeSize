@@ -277,7 +277,7 @@ final class ScanSessionTests: XCTestCase {
 
     private func save(_ session: ScanSession, to store: ScanStore) {
         let saved = expectation(description: "saved")
-        session.save(to: store) { saved.fulfill() }
+        session.save(to: store, completion: { saved.fulfill() })
         wait(for: [saved], timeout: 10)
     }
 

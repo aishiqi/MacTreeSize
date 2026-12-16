@@ -24,15 +24,14 @@ public enum Protection {
         "photoslibrary", "musiclibrary", "tvlibrary", "imovielibrary", "fcpbundle", "aplibrary", "theater",
     ]
 
-    public static func inspect(_ nodes: [FileNode], home: String = NSHomeDirectory(),
-                               flag: CancelFlag) -> Findings {
+    public static func inspect(_ nodes: [FileNode], home: String = NSHomeDirectory()) -> Findings {
         var findings = Findings()
         for node in nodes {
             let path = node.path
             if let warning = warning(for: path, home: home) { findings.warnings.append(warning) }
             if node.name == ".git", let parent = node.parent { findings.repositories.append(parent.path) }
             var stack = node.isDirectory ? [node] : []
-            while let folder = stack.popLast(), !flag.isCancelled {
+            while let folder = stack.popLast() {
                 for child in folder.children {
                     if child.name == ".git" {
                         if findings.repositories.count < maximumRepositories {
@@ -49,8 +48,19 @@ public enum Protection {
     }
 
     /// Adds the state of the repositories. Runs git, so call it in the background.
-    public static func warnings(for findings: Findings) -> [Warning] {
-        findings.warnings + findings.repositories.compactMap(gitWarning)
+    /// Repositories that take longer than `timeLimit` in all are reported as unknown.
+    public static func warnings(for findings: Findings, timeLimit: TimeInterval = 3) -> [Warning] {
+        let repositories = findings.repositories
+        let deadline = Date().addingTimeInterval(timeLimit)
+        let lock = NSLock()
+        var results = [Warning?](repeating: nil, count: repositories.count)
+        DispatchQueue.concurrentPerform(iterations: repositories.count) { index in
+            let warning = gitWarning(repositories[index], deadline: deadline)
+            lock.lock()
+            results[index] = warning
+            lock.unlock()
+        }
+        return findings.warnings + results.compactMap { $0 }
     }
 
     private static func isLibrary(_ name: String) -> Bool {
@@ -91,23 +101,23 @@ public enum Protection {
         "/usr/local/bin/git",
     ].first(where: FileManager.default.isExecutableFile)
 
-    static func gitWarning(_ repository: String) -> Warning? {
+    static func gitWarning(_ repository: String, deadline: Date) -> Warning? {
         // A repository's own settings can name programs that git would run, and the folder may
         // come from anywhere. Filters are the ones `status` uses, so leave such repositories alone.
-        guard let settings = run(["config", "--list", "--show-scope", "--name-only"], in: repository),
+        guard let settings = run(["config", "--list", "--show-scope", "--name-only"], in: repository, until: deadline),
               !settings.split(separator: "\n").contains(where: {
                   ($0.hasPrefix("local\t") || $0.hasPrefix("worktree\t")) && $0.contains("\tfilter.")
               }),
-              let status = run(["status", "--porcelain", "--ignore-submodules=all"], in: repository)
+              let status = run(["status", "--porcelain", "--ignore-submodules=all"], in: repository, until: deadline)
         else { return .gitUnknown(repository) }
         if !status.isEmpty { return .gitUncommitted(repository) }
-        guard let unpushed = run(["rev-list", "--count", "--branches", "--not", "--remotes"], in: repository)
+        guard let unpushed = run(["rev-list", "--count", "--branches", "--not", "--remotes"], in: repository, until: deadline)
         else { return .gitUnknown(repository) }
         return unpushed.trimmingCharacters(in: .whitespacesAndNewlines) == "0" ? nil : .gitUnpushed(repository)
     }
 
-    private static func run(_ arguments: [String], in folder: String) -> String? {
-        guard let git else { return nil }
+    private static func run(_ arguments: [String], in folder: String, until deadline: Date) -> String? {
+        guard let git, deadline.timeIntervalSinceNow > 0 else { return nil }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: git)
         process.arguments = ["-C", folder, "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"] + arguments
@@ -120,7 +130,7 @@ public enum Protection {
         process.standardError = FileHandle.nullDevice
         process.standardInput = FileHandle.nullDevice
         guard (try? process.run()) != nil else { return nil }
-        DispatchQueue.global().asyncAfter(deadline: .now() + 15) {
+        DispatchQueue.global().asyncAfter(deadline: .now() + max(0, deadline.timeIntervalSinceNow)) {
             if process.isRunning { process.terminate() }
         }
         let data = output.fileHandleForReading.readDataToEndOfFile()

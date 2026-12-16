@@ -50,6 +50,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
     var lastSave = Date.distantPast
     var lastFinish = Date.distantPast
     var isLiveRefreshScheduled = false
+    /// The next automatic refresh also finishes a scan that was stopped.
+    var finishesStoppedScan = false
     /// Paths of folders that were open before a rescan and have not been found again yet.
     var foldersToExpand: [String] = []
     /// Path of the folder shown as the top of the tree.
@@ -62,7 +64,17 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
 
     // Items
     var contextNodes: [FileNode] = []
-    var isChangingFiles = false
+    /// File operations under way; several can overlap.
+    var fileOperations = 0
+    var isChangingFiles: Bool { fileOperations > 0 }
+    /// Items that are on their way out, so that they are not removed twice.
+    var itemsBeingRemoved: [FileNode] = []
+    /// Moves a file to the Trash and returns where it went. Tests replace this.
+    var trashItem: @Sendable (URL) throws -> URL? = { url in
+        var inTrash: NSURL?
+        try FileManager.default.trashItem(at: url, resultingItemURL: &inTrash)
+        return inTrash as URL?
+    }
 
     var onClose: (() -> Void)?
 

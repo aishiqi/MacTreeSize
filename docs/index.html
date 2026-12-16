@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MacTreeSize</title>
+<meta name="viewport" content="width=device-width">
+<meta name="description" content="A free, native macOS app that shows what takes up space on your Mac and helps you clean it up.">
+<meta property="og:title" content="MacTreeSize">
+<meta property="og:description" content="See what takes up space on your Mac, and clean it up safely.">
+<meta property="og:image" content="https://aishiqi.github.io/MacTreeSize/images/tree.webp">
+<link rel="icon" href="images/icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1811);--ink:light-dark(#10261a,#e7f3ea);--soft:light-dark(#43594b,#a9bfb0);
+--leaf:light-dark(#c4e9ce,#17402a);--deep:#14502e;--line:light-dark(#d5e3d9,#2a3d31);--btn:light-dark(#14502e,#8be5aa);--btnink:light-dark(#fff,#0e1811)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,dl,dd{margin:0}
+h1,h2{line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(36px,5vw,52px)}h2{font-size:clamp(28px,3.6vw,40px)}h3{font-size:19px}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit}a:focus-visible{outline:3px solid #2fa55c;outline-offset:3px}
+.band{padding:clamp(48px,7vw,96px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+p,dd{color:var(--soft)}
+header{background:linear-gradient(var(--leaf) calc(100% - min(16vw,220px)),transparent 0);padding:20px max(5vw,16px) 0}
+nav{display:flex;align-items:center;gap:24px;font-size:16px}nav b{display:flex;align-items:center;gap:8px;margin-right:auto}
+nav a{text-decoration:none;padding:10px 0}nav a:hover{text-decoration:underline}
+.lead{display:grid;justify-items:center;text-align:center;gap:18px;padding:clamp(32px,5vw,60px) 0 clamp(28px,4vw,44px)}
+.lead p{max-width:600px;font-size:19px;color:var(--ink)}
+.go{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.go a{padding:12px 22px;border-radius:10px;font-weight:600;text-decoration:none;background:var(--btn);color:var(--btnink)}
+.go a+a{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px currentColor}
+.go small{flex-basis:100%;font-size:15px}
+.shot{margin:0 auto;max-width:min(100%,1180px)}
+.shot,.files img{border-radius:2.4%/3.4%;box-shadow:0 18px 50px #0b2a1840,0 0 0 1px #0000001f}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 40px;margin-top:36px}
+.grid h3{margin-bottom:6px}
+.files{background:light-dark(#eef7f0,#13231a)}.files img{margin-top:32px}.files p{max-width:640px;margin-top:14px}
+.safe{background:var(--deep);color:#fff}.safe p{color:#cfe8d7}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px 72px}
+.two ul{margin:0;padding:0;list-style:none}.two li{padding:14px 0;border-top:1px solid #ffffff33}.two li:first-child{border:0;padding-top:0}
+#build .two{grid-template-columns:minmax(0,6fr) minmax(0,5fr)}
+.two h2+p{margin-top:14px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 24px;align-items:baseline}
+dt{white-space:nowrap;font-weight:600}
+pre{overflow-x:auto;margin:20px 0;padding:18px 20px;border-radius:10px;background:#10261a;color:#e7f3ea;font:15px/1.7 ui-monospace,Menlo,monospace}
+#build p+p{margin-top:12px}
+footer{border-top:1px solid var(--line);padding:24px max(5vw,16px);font-size:15px;color:var(--soft)}
+footer div{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+@media(max-width:860px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two,#build .two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr);gap:26px}nav a:not(:last-child){display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+  <nav class="in"><b><img src="images/icon.png" width="36" height="36" alt="">MacTreeSize</b>
+    <a href="#features">Features</a><a href="#build">Build</a><a href="https://github.com/aishiqi/MacTreeSize">GitHub</a></nav>
+  <div class="lead">
+    <h1>See what takes up space on your Mac</h1>
+    <p>MacTreeSize scans a folder or a whole drive, sorts everything by size, and helps you clean it up safely.</p>
+    <div class="go"><a href="https://github.com/aishiqi/MacTreeSize">View on GitHub</a><a href="#build">Build the app</a>
+      <small>macOS 13 or later. In English and Simplified Chinese.</small></div>
+  </div>
+  <img class="shot" src="images/tree.webp" width="1800" height="1261" alt="The MacTreeSize window: a folder tree sorted by size, a map of folder sizes below it, file types on the right, and an open context menu.">
+</header>
+<main>
+<section class="band first" id="features"><div class="in">
+  <h2>From a full drive to the folder to blame</h2>
+  <div class="grid">
+    <div><h3>Tree, largest first</h3><p>Every folder shows its total size, its share of the folder above, and how many files it holds.</p></div>
+    <div><h3>Map of sizes</h3><p>Files are drawn as blocks, as large as the space they take and colored by type. Click one to find it in the tree.</p></div>
+    <div><h3>Live results</h3><p>Sizes grow while a scan runs, so you can start looking around right away.</p></div>
+    <div><h3>Reads only what changed</h3><p>Finished scans are saved. Open a folder again and it appears at once, then catches up with the changes since.</p></div>
+    <div><h3>Rescan one folder</h3><p>Scan a single folder again and leave the rest alone, or turn on automatic updates.</p></div>
+    <div><h3>Space on disk or file size</h3><p>Switch between the two. Files with several hard links are counted once.</p></div>
+  </div>
+</div></section>
+<section class="band files"><div class="in">
+  <h2>The largest files, in one list</h2>
+  <p>Skip the folders and see the biggest files wherever they are. Filter by name, type, size or age, then export the folder as CSV or JSON if you need to.</p>
+  <img src="images/largest-files.webp" width="1800" height="1259" loading="lazy" alt="The Largest Files list with name, size, type, date and location of each file, above the map of folder sizes.">
+</div></section>
+<section class="band safe"><div class="in two">
+  <div><h2>Careful with your files</h2><p>Finding big files is easy. Deleting the wrong one should not be.</p></div>
+  <ul>
+    <li><h3>The Trash comes first</h3><p>Files go to the Trash, and you can undo it. Hold Option to delete immediately, after a confirmation.</p></li>
+    <li><h3>Warnings where they matter</h3><p>You are told when a folder belongs to macOS, holds an app’s data, is synced to other devices, or is a Git repository with uncommitted or unpushed work.</p></li>
+    <li><h3>No mix-ups</h3><p>If a file was replaced since the scan, it is left alone.</p></li>
+    <li><h3>Private</h3><p>The app has no networking code. Saved scans hold file names and sizes, stay on your Mac, and can be deleted in Settings.</p></li>
+  </ul>
+</div></section>
+<section class="band" id="build"><div class="in two">
+  <div>
+    <h2>Build it yourself</h2>
+    <p>There is no download yet. You need a Mac with Xcode installed.</p>
+<pre tabindex="0">git clone https://github.com/aishiqi/MacTreeSize.git
+cd MacTreeSize
+scripts/build-app.sh
+open build/MacTreeSize.app</pre>
+    <p>To scan protected folders, allow MacTreeSize under Full Disk Access in System Settings.</p>
+  </div>
+  <div>
+    <h2>Handy keys</h2>
+    <dl style="margin-top:24px">
+      <dt>⌘O</dt><dd>Open a folder</dd>
+      <dt>⌘F</dt><dd>Filter by name</dd>
+      <dt>Space</dt><dd>Quick Look</dd>
+      <dt>→</dt><dd>Open a folder, then step into it</dd>
+      <dt>⌘R</dt><dd>Refresh what changed</dd>
+      <dt>⌃⌘R</dt><dd>Rescan the selected folder</dd>
+      <dt>⌘⌫</dt><dd>Move to Trash</dd>
+      <dt>⌥⌘⌫</dt><dd>Delete immediately</dd>
+    </dl>
+  </div>
+</div></section>
+</main>
+<footer><div class="in"><span>MacTreeSize is written in Swift with AppKit.</span><a href="https://github.com/aishiqi/MacTreeSize/issues">Report a problem</a></div></footer>
+</body>
+</html>

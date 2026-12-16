@@ -1,0 +1,5 @@
+"NSDesktopFolderUsageDescription" = "MacTreeSize 需要读取“桌面”文件夹以统计文件大小。";
+"NSDocumentsFolderUsageDescription" = "MacTreeSize 需要读取“文稿”文件夹以统计文件大小。";
+"NSDownloadsFolderUsageDescription" = "MacTreeSize 需要读取“下载”文件夹以统计文件大小。";
+"NSRemovableVolumesUsageDescription" = "MacTreeSize 需要读取可移除宗卷以统计文件大小。";
+"NSNetworkVolumesUsageDescription" = "MacTreeSize 需要读取网络宗卷以统计文件大小。";

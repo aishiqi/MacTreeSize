@@ -2,7 +2,7 @@
 
 A native macOS app (Swift, AppKit) that shows what takes up space in a folder and helps you clean it up.
 
-**[Download](https://github.com/aishiqi/MacTreeSize/releases/latest/download/MacTreeSize.zip)** for macOS 13 or later, or see the **[home page](https://aishiqi.github.io/MacTreeSize/)**.
+**[Download](https://github.com/aishiqi/MacTreeSize/releases/latest/download/MacTreeSize.zip)** for macOS 13 or later, or see the **[home page](https://oftensoft.com/)**.
 
 ![Folder tree sorted by size, with a map of folder sizes](Screenshot/screenshot1.png)
 
